@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { getTransformedRoutes } from '@vercel/routing-utils';
 import { extractBlogPosts } from './blog-seo-config.mjs';
 import { routeSeoPages } from './route-seo-config.mjs';
@@ -57,9 +58,42 @@ if (blogHeadingMismatch) failures.push(`Blog contains a mismatched H${blogHeadin
 const blogPosts = extractBlogPosts(sourceBlog);
 const postCount = blogPosts.length;
 if (postCount !== 54) failures.push(`Expected 54 blog articles, found ${postCount}.`);
-const indexMarkup = staticMarkup(readFileSync(resolve(root, 'dist/client/blog/index.html'), 'utf8'));
-for (const post of blogPosts) {
-  if (!indexMarkup.includes(`href="/blog/${post.id}/"`)) failures.push(`No crawlable index link to ${post.id}.`);
+const blogIndex = readFileSync(resolve(root, 'dist/client/blog/index.html'), 'utf8');
+const expectedPaths = new Set(blogPosts.map(p => `/blog/${encodeURIComponent(p.id)}/`));
+if (expectedPaths.size !== postCount) failures.push('Duplicate blog post IDs.');
+function checkCards(label, markup) {
+  const paths = Array.from(markup.matchAll(/<a\b[^>]*\bhref="(\/blog\/[^"/]+\/)"/gi), m => m[1]);
+  const seen = new Set();
+  for (const path of paths) {
+    if (seen.has(path)) failures.push(`${label}: repeated blog card ${path}`);
+    if (!expectedPaths.has(path)) failures.push(`${label}: unexpected blog card ${path}`);
+    seen.add(path);
+  }
+  for (const path of expectedPaths) {
+    if (!seen.has(path)) failures.push(`${label}: missing blog card ${path}`);
+  }
+}
+checkCards('Crawlable index', staticMarkup(blogIndex));
+
+// The browser replaces the crawlable cards. Exercise the shipped renderer, not a copy.
+const renderer = blogIndex.match(/function renderPostCards\b[\s\S]*?\n\}/)?.[0];
+const pathHelper = blogIndex.match(/function postPath\b[^}]*\}/)?.[0];
+if (!renderer || !pathHelper || !blogIndex.includes('renderPostCards(POSTS)')) {
+  failures.push('Missing blog card renderer or initialisation.');
+} else {
+  const listing = extractBlogPosts(blogIndex);
+  for (const [label, posts] of [
+    ['Live selection', listing],
+    ['No featured posts', listing.map(p => ({ ...p, feat: false }))],
+    ['Featured overflow', listing.map(p => ({ ...p, feat: true }))],
+  ]) {
+    const rows = { featRow: {}, postGrid: {} };
+    const document = { getElementById: id => rows[id] };
+    runInNewContext(`${pathHelper}\n${renderer}\nrenderPostCards(posts);`, { document, posts }, { timeout: 1000 });
+    checkCards(label, rows.featRow.innerHTML + rows.postGrid.innerHTML);
+    const count = (rows.featRow.innerHTML.match(/<a\b/g) || []).length;
+    if (count !== Math.min(4, posts.filter(p => p.feat).length)) failures.push(`${label}: incorrect featured count.`);
+  }
 }
 
 const sourceHome = readFileSync(resolve(root, 'index.html'), 'utf8');
