@@ -1,0 +1,44 @@
+/* The shared journal layout comes from journal01.css. */
+[data-issue="02"] { --navy:#123d49; --red:#9b3826 }
+[data-issue="03"] { --navy:#123e3a; --red:#9e3527 }
+[data-issue="04"] { --navy:#17453d; --red:#9f3a21 }
+[data-issue="05"] { --navy:#252e54; --red:#96372f }
+.art { object-position:center }
+.pair h3 { margin-top:0 }
+.line .say { font-size:22px }
+.head h1 { max-width:1040px; font-size:clamp(37px,5.3vw,74px); line-height:1.12 }
+.head .deck { font-style:normal }
+.hero,.ending img { aspect-ratio:2.15 }
+.practice .say { font-size:26px }
+.practice .meaning { color:#ffdfa7 }
+.practice .reading { color:#e6dfc5 }
+.practice summary { padding:3px 0 }
+.practice .eyebrow { color:#ffd4aa }
+.pair figure figcaption { display:flex; justify-content:space-between; gap:10px }
+.meta { flex-shrink:0 }
+.cta a:first-child { color:white }
+.ref a { color:inherit }
+.practice .say,.say,html:not([lang=en]) .lead { line-height:1.48 }
+p { overflow-wrap:break-word }
+.body a { overflow-wrap:anywhere }
+:lang(hi):is(body,h1,h2,h3,p,summary,figcaption,.meaning,.reading,.label,.num,a,.eyebrow,.lead,.quote,.deck) {
+  font-family:"Kohinoor Devanagari","Noto Sans Devanagari",Mangal,sans-serif;
+  letter-spacing:normal; line-height:1.76; font-style:normal;
+}
+html[lang=hi] .head h1 { font-size:clamp(29px,4vw,60px); line-height:1.55; letter-spacing:normal }
+:lang(zh):is(body,h1,h2,h3,.deck,.say,.lead) {
+  font-family:"Songti SC","Noto Serif CJK SC",serif; letter-spacing:.01em; line-height:1.65;
+}
+html[lang=zh] .head h1 { line-height:1.5 }
+html[lang=hi] h2,html[lang=zh] h2 { font-size:clamp(26px,3vw,41px) }
+@media(max-width:780px) {
+  .hero,.ending img { aspect-ratio:1.52 }
+  .head h1 { font-size:clamp(34px,8.6vw,50px) }
+  .head .label { font-size:10px; letter-spacing:normal }
+  .lead { font-size:22px }
+  .switch a { padding-inline:9px }
+  .head .deck { font-size:18px }
+  .practice .say { font-size:21px }
+  h2 { font-size:32px }
+  .line .say { font-size:20px }
+}

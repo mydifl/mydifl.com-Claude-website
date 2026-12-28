@@ -3,6 +3,7 @@ import { dirname, extname, join, relative, resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { getTransformedRoutes } from '@vercel/routing-utils';
 import { extractBlogPosts } from './blog-seo-config.mjs';
+import { editions } from './journal.mjs';
 import { routeSeoPages } from './route-seo-config.mjs';
 
 const root = process.cwd();
@@ -57,7 +58,7 @@ const blogHeadingMismatch = findMismatchedHeading(sourceBlog);
 if (blogHeadingMismatch) failures.push(`Blog contains a mismatched H${blogHeadingMismatch[1]}/H${blogHeadingMismatch[2]} heading pair.`);
 const blogPosts = extractBlogPosts(sourceBlog);
 const postCount = blogPosts.length;
-if (postCount !== 54) failures.push(`Expected 54 blog articles, found ${postCount}.`);
+if (postCount !== 58) failures.push(`Expected 58 blog articles, found ${postCount}.`);
 const blogIndex = readFileSync(resolve(root, 'dist/client/blog/index.html'), 'utf8');
 const expectedPaths = new Set(blogPosts.map(p => `/blog/${encodeURIComponent(p.id)}/`));
 if (expectedPaths.size !== postCount) failures.push('Duplicate blog post IDs.');
@@ -464,13 +465,22 @@ for (const post of blogPosts) {
   const html = readFileSync(builtPost, 'utf8');
   rememberSearchTitle(path, html);
   if (post.journal) {
-    const ja = readFileSync(resolve(builtRoot, 'blog', post.id, 'ja/index.html'), 'utf8');
-    rememberSearchTitle(path + 'ja/', ja);
-    if (!sitemapUrls.includes('https://mydifl.com' + path + 'ja/')) failures.push('Missing journal translation in sitemap');
-    for (const [lang, page] of [['en', html], ['ja', ja]]) {
-      const url = 'https://mydifl.com' + path + (lang === 'ja' ? 'ja/' : '');
+    const { locale } = editions[post.journal];
+    const translatedPath = path + locale + '/';
+    const translated = readFileSync(resolve(builtRoot, 'blog', post.id, locale, 'index.html'), 'utf8');
+    rememberSearchTitle(translatedPath, translated);
+    if (!sitemapUrls.includes('https://mydifl.com' + translatedPath)) failures.push('Missing translation: ' + translatedPath);
+    for (const [lang, page] of [['en', html], [locale, translated]]) {
+      const url = 'https://mydifl.com' + (lang === 'en' ? path : translatedPath);
+      const images = Array.from(page.matchAll(/<img\b[^>]*src="(\/assets\/[^"]+)"/g), match => match[1]);
+      if (new Set(images).size !== 4 || images[0] !== post.cover || images.some(src => !existsSync(join(builtRoot, src)))) {
+        failures.push('Incomplete journal artwork: ' + url);
+      }
       if (!page.includes(`<link rel="canonical" href="${url}">`) || page.includes('noindex') ||
-          !page.includes('hreflang="ja"') || !page.includes('hreflang="en"') ||
+          !page.includes(`<html lang="${lang}"`) ||
+          !page.includes(`hreflang="${locale}" href="https://mydifl.com${translatedPath}"`) ||
+          !page.includes(`hreflang="en" href="https://mydifl.com${path}"`) ||
+          !page.includes(`href="${translatedPath}"`) || !page.includes(`href="${path}"`) ||
           !page.includes('google-consent-v1.js') || !page.includes('"@type":"BlogPosting"') ||
           (staticMarkup(page).match(/<h1\b/gi) || []).length !== 1 ||
           (page.match(/<details>/g) || []).length !== 4) failures.push('Invalid journal page: ' + url);
