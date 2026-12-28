@@ -512,10 +512,26 @@ function sanitizeURL(url) {
 // ────────────────────────────────────────────────────────────────────
 
 const POSTS=[
+{id:"french-classes-jaipur-train-tickets",cat:"Study Plan",lang:"🇫🇷",em:"🚆",rd:"5 min",feat:true,dateModified:"2026-12-28",
+title:"French Classes in Jaipur: Can You Change a Train Ticket?",
+desc:"Practise French at a Paris ticket window, listen for two train times and compare speaking practice in Jaipur and online for DELF A1.",
+tags:["French","Travel","DELF A1"],journal:"02",cover:"/assets/journal02-0.webp"},
+{id:"mandarin-chinese-classes-jaipur-tones",cat:"Study Plan",lang:"🇨🇳",em:"🧵",rd:"5 min",feat:true,dateModified:"2026-12-28",
+title:"Mandarin Chinese Classes in Jaipur: Fourteen or Forty?",
+desc:"Hear the difference between shí and sì in a Suzhou silk shop. Try a Mandarin price exercise and compare Chinese classes in Jaipur and online.",
+tags:["Mandarin","Pinyin","Speaking"],journal:"03",cover:"/assets/journal03-0.webp"},
+{id:"italian-classes-jaipur-directions",cat:"Study Plan",lang:"🇮🇹",em:"🌻",rd:"5 min",feat:true,dateModified:"2026-12-28",
+title:"Italian Classes in Jaipur: The First Left or the Second?",
+desc:"Ask for directions in Florence, try an Italian map game with a partner and see how Hindi can help you start learning in Jaipur or online.",
+tags:["Italian","Travel","CILS"],journal:"04",cover:"/assets/journal04-0.webp"},
+{id:"spoken-english-classes-jaipur-interview",cat:"Study Plan",lang:"🇮🇳",em:"🪁",rd:"5 min",feat:true,dateModified:"2026-12-28",
+title:"Spoken English Classes in Jaipur: When You Forget a Word",
+desc:"Try a Jaipur job interview in English with Hindi support. Practise four customer replies and a five-minute speaking exercise at home.",
+tags:["Spoken English","Interviews","Practice"],journal:"05",cover:"/assets/journal05-0.webp"},
 {id:"japanese-classes-jaipur-speaking-practice",cat:"Study Plan",lang:"🇯🇵",em:"🍵",rd:"6 min",feat:true,dateModified:"2026-12-28",
 title:"Japanese Classes in Jaipur: What Comes After “One Tea, Please”?",
 desc:"Try a Japanese café conversation and compare live classes in Jaipur or online. See how to check tuition and what JLPT N5 measures.",
-tags:["Japanese","Speaking","JLPT N5"],journal:true},
+tags:["Japanese","Speaking","JLPT N5"],journal:"01",cover:"/assets/journal01-coast.webp"},
 {id:"compare-language-course-fees-jaipur",cat:"Study Plan",lang:"DIFL",em:"📖",rd:"2 min",feat:false,dateModified:"2026-11-25",
 title:"Foreign Language Course Fees in Jaipur: How to Compare Quotes",
 desc:"Compare the total cost of a language course in Jaipur: live teaching hours, materials, exam registration and the level covered by each quote.",
@@ -2356,6 +2372,7 @@ function filterCat(cat){
   });
 }
 function renderPostCards(posts){
+  const artwork=p=>p.cover ? `<img src="${p.cover}" alt="" loading="lazy" style="height:100%;width:100%;object-fit:cover">` : p.em||'📖';
   // Each post gets one slot. Extra featured candidates stay in the regular grid.
   const featured=[],regular=[];
   for(const post of posts){
@@ -2363,11 +2380,11 @@ function renderPostCards(posts){
     else regular.push(post);
   }
   document.getElementById("featRow").innerHTML=featured.map(p=>`<a class="fc" data-cat="${p.cat}" href="${postPath(p.id)}" style="text-decoration:none;color:inherit">
-    <div class="ft" style="background:linear-gradient(135deg,rgba(201,168,76,.08),rgba(10,92,110,.05))">${p.em}<div class="fb-badge">Featured</div></div>
+    <div class="ft" style="background:linear-gradient(135deg,rgba(201,168,76,.08),rgba(10,92,110,.05))">${artwork(p)}<div class="fb-badge">Featured</div></div>
     <div class="fb"><div class="fb-cat">${p.lang} ${p.cat}</div><h3>${p.title}</h3><p>${p.desc}</p>
     <div class="fb-foot"><span>⏱ ${p.rd}</span><span class="fb-cta">Read Article →</span></div></div></a>`).join("");
   document.getElementById("postGrid").innerHTML=regular.map(p=>`<a class="bc" data-cat="${p.cat||''}" href="${postPath(p.id)}" style="text-decoration:none;color:inherit">
-    <div class="bt">${p.em||'📖'}<div class="bl">${p.lang||'DIFL'}</div><div class="br">⏱ ${p.rd||'8 min'}</div></div>
+    <div class="bt">${artwork(p)}<div class="bl">${p.lang||'DIFL'}</div><div class="br">⏱ ${p.rd||'8 min'}</div></div>
     <div class="bb"><div class="bc-cat">${p.cat||''}</div><h3>${p.title}</h3><p>${(p.desc||p.kw||'').split(',')[0].slice(0,120)}</p>
     <div class="btags">${(p.tags||[p.cat]).map(t=>`<span class="btag">${t}</span>`).join("")}</div></div>
     <div class="bm"><span style="font-size:10px">${p.lang||'DIFL'}</span><span class="bm-cta">Read Article →</span></div></a>`).join("");
