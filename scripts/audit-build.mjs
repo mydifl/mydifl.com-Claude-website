@@ -56,7 +56,7 @@ const blogHeadingMismatch = findMismatchedHeading(sourceBlog);
 if (blogHeadingMismatch) failures.push(`Blog contains a mismatched H${blogHeadingMismatch[1]}/H${blogHeadingMismatch[2]} heading pair.`);
 const blogPosts = extractBlogPosts(sourceBlog);
 const postCount = blogPosts.length;
-if (postCount !== 53) failures.push(`Expected 53 blog articles, found ${postCount}.`);
+if (postCount !== 54) failures.push(`Expected 54 blog articles, found ${postCount}.`);
 const indexMarkup = staticMarkup(readFileSync(resolve(root, 'dist/client/blog/index.html'), 'utf8'));
 for (const post of blogPosts) {
   if (!indexMarkup.includes(`href="/blog/${post.id}/"`)) failures.push(`No crawlable index link to ${post.id}.`);
@@ -353,7 +353,7 @@ const sitemap = readFileSync(resolve(root, 'sitemap.xml'), 'utf8');
 if (/[?&](?:page|p)=/i.test(sitemap)) failures.push('Sitemap still contains legacy query-string URLs.');
 if (!sitemap.includes('<loc>https://mydifl.com/privacy-policy/</loc>')) failures.push('Sitemap is missing the privacy policy.');
 const sitemapUrls = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => match[1]);
-const expectedSitemapCount = 1 + routeSeoPages.length + 4 + 1 + postCount;
+const expectedSitemapCount = 1 + routeSeoPages.length + 4 + 1 + postCount + blogPosts.filter(p => p.journal).length;
 if (sitemapUrls.length !== expectedSitemapCount) failures.push(`Expected ${expectedSitemapCount} canonical sitemap URLs, found ${sitemapUrls.length}.`);
 if (new Set(sitemapUrls).size !== sitemapUrls.length) failures.push('Sitemap contains duplicate URLs.');
 for (const path of ['sitemap.xml', 'robots.txt', 'blog.html', 'llms-full.txt']) {
@@ -429,6 +429,19 @@ for (const post of blogPosts) {
   }
   const html = readFileSync(builtPost, 'utf8');
   rememberSearchTitle(path, html);
+  if (post.journal) {
+    const ja = readFileSync(resolve(builtRoot, 'blog', post.id, 'ja/index.html'), 'utf8');
+    rememberSearchTitle(path + 'ja/', ja);
+    if (!sitemapUrls.includes('https://mydifl.com' + path + 'ja/')) failures.push('Missing journal translation in sitemap');
+    for (const [lang, page] of [['en', html], ['ja', ja]]) {
+      const url = 'https://mydifl.com' + path + (lang === 'ja' ? 'ja/' : '');
+      if (!page.includes(`<link rel="canonical" href="${url}">`) || page.includes('noindex') ||
+          !page.includes('hreflang="ja"') || !page.includes('hreflang="en"') ||
+          !page.includes('google-consent-v1.js') || !page.includes('"@type":"BlogPosting"') ||
+          (staticMarkup(page).match(/<h1\b/gi) || []).length !== 1 ||
+          (page.match(/<details>/g) || []).length !== 4) failures.push('Invalid journal page: ' + url);
+    }
+  }
   if (!html.includes(`data-initial-post="${post.id}"`)) failures.push(`${path} is missing its initial article marker.`);
   if (!html.includes(`href="https://mydifl.com${path}"`)) failures.push(`${path} is missing its canonical URL.`);
   if ((staticMarkup(html).match(/<h1\b/gi) || []).length !== 1) failures.push(`${path} must contain exactly one static H1.`);
