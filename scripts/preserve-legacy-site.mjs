@@ -198,6 +198,7 @@ function renderRoutePage(template, route) {
   return html;
 }
 
+import { renderJournal } from './journal.mjs';
 const mainPageTemplate = await readFile(resolve(project, 'index.html'), 'utf8');
 const blogPageTemplate = await readFile(resolve(project, 'blog.html'), 'utf8');
 const blogPosts = extractBlogPosts(blogPageTemplate);
@@ -221,6 +222,10 @@ await Promise.all(targets.map(async (target) => {
   await Promise.all(blogPosts.map(async (post) => {
     const postDirectory = resolve(blogDirectory, post.id);
     await mkdir(postDirectory, { recursive: true });
+    if (post.journal) {
+      await renderJournal(postDirectory, post);
+      return;
+    }
     await writeFile(resolve(postDirectory, 'index.html'), renderBlogPostPage(blogPageTemplate, post), 'utf8');
   }));
 }));
