@@ -2355,15 +2355,18 @@ function filterCat(cat){
     el.style.display=(cat==="All"||c===cat||c.indexOf(cat)>-1)?"block":"none";
   });
 }
-function renderFeat(){
-  const fp=POSTS.filter(p=>p.feat).slice(0,4);
-  document.getElementById("featRow").innerHTML=fp.map(p=>`<a class="fc" data-cat="${p.cat}" href="${postPath(p.id)}" style="text-decoration:none;color:inherit">
+function renderPostCards(posts){
+  // Each post gets one slot. Extra featured candidates stay in the regular grid.
+  const featured=[],regular=[];
+  for(const post of posts){
+    if(post.feat && featured.length<4) featured.push(post);
+    else regular.push(post);
+  }
+  document.getElementById("featRow").innerHTML=featured.map(p=>`<a class="fc" data-cat="${p.cat}" href="${postPath(p.id)}" style="text-decoration:none;color:inherit">
     <div class="ft" style="background:linear-gradient(135deg,rgba(201,168,76,.08),rgba(10,92,110,.05))">${p.em}<div class="fb-badge">Featured</div></div>
     <div class="fb"><div class="fb-cat">${p.lang} ${p.cat}</div><h3>${p.title}</h3><p>${p.desc}</p>
     <div class="fb-foot"><span>⏱ ${p.rd}</span><span class="fb-cta">Read Article →</span></div></div></a>`).join("");
-}
-function renderGrid(){
-  document.getElementById("postGrid").innerHTML=POSTS.map(p=>`<a class="bc" data-cat="${p.cat||''}" href="${postPath(p.id)}" style="text-decoration:none;color:inherit">
+  document.getElementById("postGrid").innerHTML=regular.map(p=>`<a class="bc" data-cat="${p.cat||''}" href="${postPath(p.id)}" style="text-decoration:none;color:inherit">
     <div class="bt">${p.em||'📖'}<div class="bl">${p.lang||'DIFL'}</div><div class="br">⏱ ${p.rd||'8 min'}</div></div>
     <div class="bb"><div class="bc-cat">${p.cat||''}</div><h3>${p.title}</h3><p>${(p.desc||p.kw||'').split(',')[0].slice(0,120)}</p>
     <div class="btags">${(p.tags||[p.cat]).map(t=>`<span class="btag">${t}</span>`).join("")}</div></div>
@@ -2504,7 +2507,7 @@ if(!document.documentElement.dataset.initialPost) document.head.appendChild(ld);
 })();
 // ────────────────────────────────────────────────────────────────────
 
-window.addEventListener("DOMContentLoaded",()=>{renderCats();renderFeat();renderGrid();filterCat("All");initRev();
+window.addEventListener("DOMContentLoaded",()=>{renderCats();renderPostCards(POSTS);filterCat("All");initRev();
 
 // ═══ URL PARAMETER ROUTING (for direct links) ═══
 (function(){
